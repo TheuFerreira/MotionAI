@@ -11,6 +11,7 @@ from motionai.backends import MoMaskBackend
 from motionai.config import load_config
 from motionai.domain import GenerationRequest
 from motionai.rendering import HumanML3DMp4Renderer
+from motionai.storage import create_run_directory
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--duration", type=float)
     generate.add_argument("--seed", type=int)
     generate.add_argument("--config-dir", type=Path, default=Path("configs"))
-    generate.add_argument("--output", type=Path, required=True)
+    generate.add_argument("--output", type=Path)
     return parser
 
 
@@ -33,6 +34,8 @@ def main() -> None:
         config = load_config(arguments.config_dir)
         duration = arguments.duration or config.generation.default_duration_seconds
         seed = arguments.seed if arguments.seed is not None else config.generation.default_seed
+        run = create_run_directory(config.output.directory, arguments.prompt)
+        output = arguments.output or run.path / "motion.mp4"
         backend = MoMaskBackend(config.momask)
         try:
             backend.load()
@@ -43,11 +46,11 @@ def main() -> None:
                     seed=seed,
                 )
             )
-            output = HumanML3DMp4Renderer().render(
-                motion, arguments.output, title=arguments.prompt
+            rendered_output = HumanML3DMp4Renderer().render(
+                motion, output, title=arguments.prompt
             )
-            np.save(output.with_suffix(".npy"), motion.positions, allow_pickle=False)
-            print(output.resolve())
+            np.save(rendered_output.with_suffix(".npy"), motion.positions, allow_pickle=False)
+            print(rendered_output.resolve())
         finally:
             backend.unload()
 
