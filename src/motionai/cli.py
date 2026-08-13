@@ -22,6 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--seed", type=int)
     generate.add_argument("--config-dir", type=Path, default=Path("configs"))
     generate.add_argument("--output", type=Path)
+    app = subcommands.add_parser("app", help="Launch the local MotionAI interface.")
+    app.add_argument("--port", type=int, default=7860)
+    app.add_argument("--config-dir", type=Path, default=Path("configs"))
     return parser
 
 
@@ -49,6 +52,10 @@ def main() -> None:
                 f"generation={result.generation_seconds:.2f}s, "
                 f"render={result.render_seconds:.2f}s"
             )
+        elif arguments.command == "app":
+            from motionai.ui import launch_local_app
+
+            launch_local_app(arguments.config_dir, arguments.port)
     except (MotionAIError, ValueError, KeyError, OSError, RuntimeError) as error:
         print(f"MotionAI error: {error}", file=sys.stderr)
         raise SystemExit(1) from error

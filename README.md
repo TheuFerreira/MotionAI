@@ -77,3 +77,14 @@ $env:MOTIONAI_RUN_INTEGRATION = "1"
 python -m pytest -m integration
 Remove-Item Env:MOTIONAI_RUN_INTEGRATION
 ```
+
+## Local application
+
+After installing the optional UI dependencies, launch MotionAI with:
+
+```powershell
+motionai app
+```
+
+The interface opens on `http://127.0.0.1:7860`, is not shared publicly, keeps
+MoMask loaded between generations, and processes one GPU generation at a time.
