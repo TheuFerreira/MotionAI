@@ -5,13 +5,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import numpy as np
-
 from motionai.backends import MoMaskBackend
 from motionai.config import load_config
 from motionai.domain import GenerationRequest
 from motionai.rendering import HumanML3DMp4Renderer
-from motionai.storage import create_run_directory
+from motionai.storage import create_run_directory, save_motion_artifacts
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,7 +47,16 @@ def main() -> None:
             rendered_output = HumanML3DMp4Renderer().render(
                 motion, output, title=arguments.prompt
             )
-            np.save(rendered_output.with_suffix(".npy"), motion.positions, allow_pickle=False)
+            save_motion_artifacts(
+                motion,
+                rendered_output.parent,
+                {
+                    "run_id": run.run_id,
+                    "requested_duration_seconds": duration,
+                },
+                save_npy=config.output.save_motion_npy,
+                save_json=config.output.save_metadata_json,
+            )
             print(rendered_output.resolve())
         finally:
             backend.unload()
