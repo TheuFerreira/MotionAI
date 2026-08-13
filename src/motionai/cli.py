@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import sys
 
-from motionai.backends import MoMaskBackend
 from motionai.config import load_config
 from motionai.domain import GenerationRequest
-from motionai.rendering import HumanML3DMp4Renderer
-from motionai.storage import create_run_directory, save_motion_artifacts
+from motionai.exceptions import MotionAIError
+from motionai.services import GenerationService
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,39 +27,32 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Run the MotionAI command-line application."""
-    arguments = build_parser().parse_args()
-    if arguments.command == "generate":
-        config = load_config(arguments.config_dir)
-        duration = arguments.duration or config.generation.default_duration_seconds
-        seed = arguments.seed if arguments.seed is not None else config.generation.default_seed
-        run = create_run_directory(config.output.directory, arguments.prompt)
-        output = arguments.output or run.path / "motion.mp4"
-        backend = MoMaskBackend(config.momask)
-        try:
-            backend.load()
-            motion = backend.generate(
+    try:
+        arguments = build_parser().parse_args()
+        if arguments.command == "generate":
+            config = load_config(arguments.config_dir)
+            duration = arguments.duration or config.generation.default_duration_seconds
+            seed = arguments.seed if arguments.seed is not None else config.generation.default_seed
+            service = GenerationService(config, progress=lambda message: print(f"[MotionAI] {message}"))
+            result = service.run(
                 GenerationRequest(
                     prompt=arguments.prompt,
                     duration_seconds=duration,
                     seed=seed,
-                )
+                ),
+                output_path=arguments.output,
             )
-            rendered_output = HumanML3DMp4Renderer().render(
-                motion, output, title=arguments.prompt
+            print(f"Video: {result.video_path.resolve()}")
+            print(
+                "Timings: "
+                f"load={result.load_seconds:.2f}s, "
+                f"generation={result.generation_seconds:.2f}s, "
+                f"render={result.render_seconds:.2f}s"
             )
-            save_motion_artifacts(
-                motion,
-                rendered_output.parent,
-                {
-                    "run_id": run.run_id,
-                    "requested_duration_seconds": duration,
-                },
-                save_npy=config.output.save_motion_npy,
-                save_json=config.output.save_metadata_json,
-            )
-            print(rendered_output.resolve())
-        finally:
-            backend.unload()
+    except (MotionAIError, ValueError, KeyError, OSError, RuntimeError) as error:
+        print(f"MotionAI error: {error}", file=sys.stderr)
+        raise SystemExit(1) from error
+
 
 
 if __name__ == "__main__":
