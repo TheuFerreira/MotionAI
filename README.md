@@ -88,3 +88,11 @@ motionai app
 
 The interface opens on `http://127.0.0.1:7860`, is not shared publicly, keeps
 MoMask loaded between generations, and processes one GPU generation at a time.
+
+On Windows, the project launcher can be used directly:
+
+```powershell
+.\Start-MotionAI.ps1
+```
+
+Use `-Port 7861` to select another local port.
