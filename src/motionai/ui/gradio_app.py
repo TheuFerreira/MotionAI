@@ -12,7 +12,7 @@ from motionai.services import LocalMotionSession
 
 def _gradio() -> Any:
     try:
-        import gradio as gr  # type: ignore[import-not-found]
+        import gradio as gr
     except ImportError as error:
         raise RuntimeError(
             "The local UI is not installed. Install requirements/ui.txt first."
@@ -30,7 +30,12 @@ def build_local_app(config: AppConfig | None = None) -> Any:
         session.load()
         return f"Ready on {session.backend.device}. MoMask is loaded."
 
-    def generate(prompt: str, duration: float, seed: float, progress: Any) -> tuple[str, str, str]:
+    def generate(
+        prompt: str,
+        duration: float,
+        seed: float,
+        progress: Any = gr.Progress(),
+    ) -> tuple[str, str, str]:
         if not prompt.strip():
             raise gr.Error("Enter an English motion description.")
 
