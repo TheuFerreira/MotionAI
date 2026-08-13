@@ -2,6 +2,7 @@ momask:
   enabled: true
   source_directory: data/momask/source
   checkpoint_directory: checkpoints/momask
+  cache_directory: data/momask/cache
   dataset_representation: humanml3d
   transformer_name: t2m_nlayer8_nhead6_ld384_ff1024_cdp0.1_rvq6ns
   residual_name: tres_nlayer8_ld384_ff1024_rvq6ns_cdp0.2_sw

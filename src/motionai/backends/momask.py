@@ -1,7 +1,9 @@
 """MoMask adapter isolated from the upstream research-code layout."""
 
 from dataclasses import dataclass
+from functools import partial
 from importlib import import_module
+import os
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 import random
@@ -23,6 +25,7 @@ class MoMaskConfig:
 
     source_directory: Path = Path("data/momask/source")
     checkpoint_directory: Path = Path("checkpoints/momask")
+    cache_directory: Path = Path("data/momask/cache")
     dataset_name: str = "t2m"
     transformer_name: str = "t2m_nlayer8_nhead6_ld384_ff1024_cdp0.1_rvq6ns"
     residual_name: str = "tres_nlayer8_ld384_ff1024_rvq6ns_cdp0.2_sw"
@@ -97,6 +100,19 @@ class MoMaskBackend(TextToMotionBackend):
         if source not in sys.path:
             sys.path.insert(0, source)
 
+        cache = self.config.cache_directory.resolve()
+        matplotlib_cache = cache / "matplotlib"
+        clip_cache = cache / "clip"
+        matplotlib_cache.mkdir(parents=True, exist_ok=True)
+        clip_cache.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("MPLCONFIGDIR", str(matplotlib_cache))
+
+        clip: Any = import_module("clip")
+        if not getattr(clip.load, "_motionai_cache_configured", False):
+            cached_load = partial(clip.load, download_root=str(clip_cache))
+            setattr(cached_load, "_motionai_cache_configured", True)
+            clip.load = cached_load
+
         self._legacy = import_module("gen_t2m")
         self._motion_process = import_module("utils.motion_process")
         get_opt = import_module("utils.get_opt").get_opt
@@ -107,10 +123,12 @@ class MoMaskBackend(TextToMotionBackend):
             / self.config.transformer_name
         )
         model_opt = get_opt(str(root / "opt.txt"), device=self.device)
+        model_opt.checkpoints_dir = str(self.config.checkpoint_directory.resolve())
         vq_root = (
             self.config.checkpoint_directory / self.config.dataset_name / model_opt.vq_name
         )
         vq_opt = get_opt(str(vq_root / "opt.txt"), device=self.device)
+        vq_opt.checkpoints_dir = str(self.config.checkpoint_directory.resolve())
         vq_opt.dim_pose = 263
 
         self._vq_model, vq_opt = self._legacy.load_vq_model(vq_opt)
@@ -124,6 +142,7 @@ class MoMaskBackend(TextToMotionBackend):
             / self.config.residual_name
         )
         residual_opt = get_opt(str(residual_root / "opt.txt"), device=self.device)
+        residual_opt.checkpoints_dir = str(self.config.checkpoint_directory.resolve())
         loader_options = SimpleNamespace(
             device=self.device,
             name=self.config.transformer_name,

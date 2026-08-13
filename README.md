@@ -57,3 +57,6 @@ because they come from dedicated package sources.
 
 The technical proof uses `imageio-ffmpeg`, so a system-wide FFmpeg installation
 is not required at this stage.
+
+Third-party model sources, checkpoints, and runtime caches are kept below
+`data/momask` and `checkpoints/momask`; they are not committed to Git.
