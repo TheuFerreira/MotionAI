@@ -31,6 +31,7 @@ class LocalMotionSession:
         prompt: str,
         duration_seconds: float,
         seed: int,
+        correct_foot_contact: bool = True,
         progress: ProgressCallback | None = None,
     ) -> GenerationResult:
         with self._lock:
@@ -42,6 +43,7 @@ class LocalMotionSession:
                     seed=seed,
                 ),
                 backend=self.backend,
+                correct_foot_contact=correct_foot_contact,
             )
 
     def close(self) -> None:

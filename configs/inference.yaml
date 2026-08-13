@@ -12,3 +12,6 @@ output:
   save_metadata_json: true
   render_mp4: true
 
+postprocessing:
+  foot_contact_correction: true
+  foot_ik_iterations: 10

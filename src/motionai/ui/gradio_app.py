@@ -34,6 +34,7 @@ def build_local_app(config: AppConfig | None = None) -> Any:
         prompt: str,
         duration: float,
         seed: float,
+        correct_feet: bool,
         progress: Any = gr.Progress(),
     ) -> tuple[str, str, str]:
         if not prompt.strip():
@@ -42,6 +43,7 @@ def build_local_app(config: AppConfig | None = None) -> Any:
         stages = {
             "Loading MoMask models...": (0.05, "Checking loaded models"),
             "Generating 3D motion...": (0.2, "Generating motion"),
+            "Correcting foot contact...": (0.6, "Locking feet and applying IK"),
             "Rendering MP4...": (0.7, "Rendering video"),
             "Saving artifacts...": (0.9, "Saving files"),
             "Generation completed.": (1.0, "Completed"),
@@ -52,7 +54,13 @@ def build_local_app(config: AppConfig | None = None) -> Any:
             progress(value, desc=description)
 
         try:
-            result = session.generate(prompt, float(duration), int(seed), progress=report)
+            result = session.generate(
+                prompt,
+                float(duration),
+                int(seed),
+                correct_foot_contact=bool(correct_feet),
+                progress=report,
+            )
         except Exception as error:
             raise gr.Error(str(error)) from error
         metadata_path = result.directory / "metadata.json"
@@ -87,6 +95,11 @@ def build_local_app(config: AppConfig | None = None) -> Any:
                     minimum=0,
                     label="Seed",
                 )
+                correct_feet = gr.Checkbox(
+                    value=active_config.postprocessing.foot_contact_correction,
+                    label="Reduce foot sliding (IK)",
+                    info="Locks feet during ground contact and preserves bone lengths.",
+                )
                 generate_button = gr.Button("Generate MP4", variant="primary")
             with gr.Column(scale=3):
                 video = gr.Video(label="Generated motion", format="mp4", autoplay=True)
@@ -96,7 +109,7 @@ def build_local_app(config: AppConfig | None = None) -> Any:
         app.load(initialize, outputs=status)
         generate_button.click(
             fn=generate,
-            inputs=[prompt, duration, seed],
+            inputs=[prompt, duration, seed, correct_feet],
             outputs=[video, metadata, timing],
             concurrency_limit=1,
             concurrency_id="motionai-gpu",

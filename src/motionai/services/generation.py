@@ -10,6 +10,7 @@ from typing import Callable
 from motionai.backends import MoMaskBackend
 from motionai.config import AppConfig
 from motionai.domain import GenerationRequest
+from motionai.postprocessing import MoMaskFootContactCorrector
 from motionai.rendering import HumanML3DMp4Renderer
 from motionai.storage import create_run_directory, save_motion_artifacts
 
@@ -39,6 +40,7 @@ class GenerationService:
         request: GenerationRequest,
         output_path: Path | None = None,
         backend: MoMaskBackend | None = None,
+        correct_foot_contact: bool | None = None,
     ) -> GenerationResult:
         run = create_run_directory(self.config.output.directory, request.prompt)
         video_path = output_path or run.path / "motion.mp4"
@@ -54,6 +56,32 @@ class GenerationService:
             started = time.perf_counter()
             motion = active_backend.generate(request)
             generation_seconds = time.perf_counter() - started
+
+            correction_enabled = (
+                self.config.postprocessing.foot_contact_correction
+                if correct_foot_contact is None
+                else correct_foot_contact
+            )
+            foot_metrics: dict[str, float | bool] = {
+                "foot_contact_correction": correction_enabled
+            }
+            if correction_enabled:
+                self.progress("Correcting foot contact...")
+                correction_started = time.perf_counter()
+                correction = MoMaskFootContactCorrector(
+                    self.config.momask.source_directory,
+                    iterations=self.config.postprocessing.foot_ik_iterations,
+                ).correct(motion)
+                motion = correction.motion
+                foot_metrics.update(
+                    {
+                        "foot_contact_correction_seconds": time.perf_counter()
+                        - correction_started,
+                        "foot_sliding_before": correction.sliding_before,
+                        "foot_sliding_after": correction.sliding_after,
+                        "foot_sliding_improvement_percent": correction.improvement_percent,
+                    }
+                )
 
             if not self.config.output.render_mp4:
                 raise ValueError("MP4 rendering is disabled by the active configuration.")
@@ -74,6 +102,7 @@ class GenerationService:
                     "load_seconds": load_seconds,
                     "generation_seconds": generation_seconds,
                     "render_seconds": render_seconds,
+                    **foot_metrics,
                 },
                 save_npy=self.config.output.save_motion_npy,
                 save_json=self.config.output.save_metadata_json,
@@ -90,4 +119,3 @@ class GenerationService:
         finally:
             if owns_backend:
                 active_backend.unload()
-

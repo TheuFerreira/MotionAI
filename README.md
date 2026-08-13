@@ -89,6 +89,12 @@ motionai app
 The interface opens on `http://127.0.0.1:7860`, is not shared publicly, keeps
 MoMask loaded between generations, and processes one GPU generation at a time.
 
+Foot-contact correction is enabled by default. It detects planted ankles and
+toes, locks them during contact, smooths contact transitions, and applies
+full-body inverse kinematics to preserve bone lengths. The interface exposes a
+checkbox to compare corrected and raw generations, while `metadata.json`
+records sliding measurements before and after correction.
+
 On Windows, the project launcher can be used directly:
 
 ```powershell

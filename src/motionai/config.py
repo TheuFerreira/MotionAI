@@ -31,9 +31,16 @@ class OutputConfig:
 
 
 @dataclass(frozen=True)
+class PostprocessingConfig:
+    foot_contact_correction: bool
+    foot_ik_iterations: int
+
+
+@dataclass(frozen=True)
 class AppConfig:
     generation: GenerationConfig
     output: OutputConfig
+    postprocessing: PostprocessingConfig
     momask: MoMaskConfig
 
 
@@ -52,6 +59,7 @@ def load_config(config_directory: Path = Path("configs")) -> AppConfig:
     models = _read_yaml(config_directory / "models.yaml")
     generation_data = inference["generation"]
     output_data = inference["output"]
+    postprocessing_data = inference["postprocessing"]
     momask_data = models["momask"]
     generation = GenerationConfig(
         backend=str(generation_data["backend"]),
@@ -71,6 +79,10 @@ def load_config(config_directory: Path = Path("configs")) -> AppConfig:
         save_metadata_json=bool(output_data["save_metadata_json"]),
         render_mp4=bool(output_data["render_mp4"]),
     )
+    postprocessing = PostprocessingConfig(
+        foot_contact_correction=bool(postprocessing_data["foot_contact_correction"]),
+        foot_ik_iterations=int(postprocessing_data["foot_ik_iterations"]),
+    )
     momask = MoMaskConfig(
         source_directory=Path(momask_data["source_directory"]),
         checkpoint_directory=Path(momask_data["checkpoint_directory"]),
@@ -83,4 +95,9 @@ def load_config(config_directory: Path = Path("configs")) -> AppConfig:
         time_steps=int(momask_data["time_steps"]),
         cond_scale=float(momask_data["cond_scale"]),
     )
-    return AppConfig(generation=generation, output=output, momask=momask)
+    return AppConfig(
+        generation=generation,
+        output=output,
+        postprocessing=postprocessing,
+        momask=momask,
+    )
