@@ -1,0 +1,13 @@
+momask:
+  enabled: true
+  checkpoint_directory: checkpoints/momask
+  asset_directory: data/momask
+  dataset_representation: humanml3d
+  joint_count: 22
+  fps: 20
+
+mdm:
+  enabled: false
+  checkpoint_directory: checkpoints/mdm
+  asset_directory: data/mdm
+

@@ -1,0 +1,14 @@
+generation:
+  backend: momask
+  device: auto
+  fps: 20
+  batch_size: 1
+  default_duration_seconds: 6
+  default_seed: 42
+
+output:
+  directory: outputs
+  save_motion_npy: true
+  save_metadata_json: true
+  render_mp4: true
+

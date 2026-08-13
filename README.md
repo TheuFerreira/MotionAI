@@ -1,0 +1,59 @@
+# MotionAI
+
+MotionAI is a Python 3.10 project for generating 3D human motion from text and
+rendering the result as an MP4 video.
+
+The initial technical proof will integrate MoMask through a replaceable
+text-to-motion backend. The application core will remain independent from the
+model implementation so another backend, such as MDM, can be added later.
+
+## Initial scope
+
+- Input: an English text prompt.
+- Model: pretrained text-to-motion weights.
+- Internal motion format: `float32[frames, 22, 3]` at 20 FPS.
+- Public output: MP4 stick-figure animation.
+- Technical artifacts: NPY motion data and JSON metadata.
+- Target hardware: NVIDIA GeForce RTX 3050 with 8 GB VRAM.
+- Runtime: Python 3.10 on Windows, batch size 1.
+
+## Project layout
+
+```text
+configs/             Application and backend configuration
+src/motionai/        MotionAI Python package
+tests/               Automated tests
+scripts/             Maintenance and proof-of-concept scripts
+checkpoints/         Local model weights (not committed)
+data/                Local model assets (not committed)
+outputs/             Generated artifacts (not committed)
+```
+
+## Current status
+
+The project skeleton and metadata are in place. Dependencies and pretrained
+weights are intentionally not installed yet.
+
+## Environment
+
+Create the local virtual environment from PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python --version
+python -m pip --version
+```
+
+## Technical-proof dependencies
+
+The proof uses PyTorch 2.1.2 with its CUDA 12.1 runtime. This CUDA runtime is
+bundled with the PyTorch wheel and is compatible with the installed NVIDIA
+driver; a separate CUDA Toolkit installation is not required.
+
+Install dependencies only inside the activated `.venv`. PyTorch and OpenAI
+CLIP are intentionally installed separately from `requirements/poc.txt`
+because they come from dedicated package sources.
+
+The technical proof uses `imageio-ffmpeg`, so a system-wide FFmpeg installation
+is not required at this stage.
