@@ -60,3 +60,20 @@ is not required at this stage.
 
 Third-party model sources, checkpoints, and runtime caches are kept below
 `data/momask` and `checkpoints/momask`; they are not committed to Git.
+
+## Tests
+
+Run the fast test suite with:
+
+```powershell
+python -m pytest -m "not integration"
+```
+
+Real-model tests are opt-in because they load local checkpoints and use the
+GPU when available:
+
+```powershell
+$env:MOTIONAI_RUN_INTEGRATION = "1"
+python -m pytest -m integration
+Remove-Item Env:MOTIONAI_RUN_INTEGRATION
+```
