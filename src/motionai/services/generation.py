@@ -38,19 +38,21 @@ class GenerationService:
         self,
         request: GenerationRequest,
         output_path: Path | None = None,
+        backend: MoMaskBackend | None = None,
     ) -> GenerationResult:
         run = create_run_directory(self.config.output.directory, request.prompt)
         video_path = output_path or run.path / "motion.mp4"
-        backend = MoMaskBackend(self.config.momask)
+        active_backend = backend or MoMaskBackend(self.config.momask)
+        owns_backend = backend is None
         try:
             self.progress("Loading MoMask models...")
             started = time.perf_counter()
-            backend.load()
+            active_backend.load()
             load_seconds = time.perf_counter() - started
 
             self.progress("Generating 3D motion...")
             started = time.perf_counter()
-            motion = backend.generate(request)
+            motion = active_backend.generate(request)
             generation_seconds = time.perf_counter() - started
 
             if not self.config.output.render_mp4:
@@ -86,5 +88,6 @@ class GenerationService:
                 render_seconds=render_seconds,
             )
         finally:
-            backend.unload()
+            if owns_backend:
+                active_backend.unload()
 
